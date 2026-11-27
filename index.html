@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT өтінімдері</title>
+<meta name="theme-color" content="#1f4e8c">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  :root {
+    --bg: #eef1f5;
+    --surface: #ffffff;
+    --ink: #17202c;
+    --muted: #5b6676;
+    --line: #d3dae4;
+    --accent: #1f4e8c;
+    --accent-ink: #ffffff;
+    --high: #b3261e;
+    --mid: #9a6200;
+    --low: #2f6b3f;
+    --done: #7a8494;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+  h1 { font-size: 1.4rem; margin: 0; }
+  .lang { display: flex; border: 1px solid var(--accent); border-radius: 8px; overflow: hidden; }
+  .lang button {
+    border: 0; background: var(--surface); color: var(--accent);
+    padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  .counter { display: flex; gap: 8px; margin-bottom: 14px; }
+  .counter div {
+    flex: 1; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .counter strong { display: block; font-size: 1.6rem; line-height: 1.1; }
+  .counter span { font-size: .85rem; color: var(--muted); }
+  .counter .open-box { border-left: 5px solid var(--accent); }
+
+  form {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 14px; margin-bottom: 14px;
+  }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 10px; }
+  input, select {
+    display: block; width: 100%; margin-top: 4px; padding: 10px;
+    font: inherit; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+  .primary {
+    width: 100%; padding: 12px; border: 0; border-radius: 6px;
+    background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer;
+  }
+  .error { color: var(--high); font-size: .9rem; min-height: 1.2em; margin: 0 0 8px; }
+
+  .filters { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filters button {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer;
+  }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  li.ticket {
+    background: var(--surface); border: 1px solid var(--line);
+    border-left: 6px solid var(--mid); border-radius: 8px; padding: 12px;
+    display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  }
+  li.ticket.p-high { border-left-color: var(--high); }
+  li.ticket.p-mid { border-left-color: var(--mid); }
+  li.ticket.p-low { border-left-color: var(--low); }
+  li.ticket.is-done { border-left-color: var(--done); background: #f6f7f9; }
+  li.ticket.is-done .t-title { text-decoration: line-through; color: var(--done); }
+  .t-title { font-weight: 700; overflow-wrap: anywhere; }
+  .t-meta { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+  .toggle {
+    flex: none; border: 1px solid var(--accent); background: var(--surface); color: var(--accent);
+    border-radius: 6px; padding: 8px 12px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  li.is-done .toggle { background: var(--accent); color: var(--accent-ink); }
+  .empty { text-align: center; color: var(--muted); padding: 24px 8px; background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="appTitle"></h1>
+    <div class="lang" role="group" aria-label="Тіл / Язык">
+      <button type="button" id="langKk" data-lang="kk">ҚАЗ</button>
+      <button type="button" id="langRu" data-lang="ru">РУС</button>
+    </div>
+  </header>
+
+  <section class="counter" aria-live="polite">
+    <div class="open-box"><strong id="cntOpen">0</strong><span id="lblOpen"></span></div>
+    <div><strong id="cntDone">0</strong><span id="lblDone"></span></div>
+  </section>
+
+  <form id="ticketForm" novalidate>
+    <label><span id="lblTitle"></span>
+      <input id="fTitle" type="text" maxlength="80" autocomplete="off">
+    </label>
+    <div class="row">
+      <label><span id="lblRequester"></span>
+        <input id="fRequester" type="text" maxlength="40" autocomplete="off">
+      </label>
+      <label><span id="lblPriority"></span>
+        <select id="fPriority">
+          <option value="low"></option>
+          <option value="mid"></option>
+          <option value="high"></option>
+        </select>
+      </label>
+    </div>
+    <p class="error" id="formError" role="alert"></p>
+    <button class="primary" type="submit" id="btnAdd"></button>
+  </form>
+
+  <div class="filters" id="filters" role="group">
+    <button type="button" data-filter="all"></button>
+    <button type="button" data-filter="open"></button>
+    <button type="button" data-filter="done"></button>
+  </div>
+
+  <ul id="list"></ul>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY_TICKETS = "it_tickets_v1";
+  var KEY_LANG = "it_lang_v1";
+
+  var I18N = {
+    kk: {
+      appTitle: "IT өтінімдері",
+      open: "Ашық", done: "Орындалды", all: "Барлығы",
+      lblTitle: "Өтінім тақырыбы",
+      lblRequester: "Өтініш беруші",
+      lblPriority: "Басымдылық",
+      low: "Төмен", mid: "Орташа", high: "Жоғары",
+      add: "Өтінімді тіркеу",
+      markDone: "Орындалды деп белгілеу",
+      reopen: "Қайта ашу",
+      empty: "Өтінім жоқ. Жоғарыдағы форма арқылы алғашқысын тіркеңіз.",
+      errTitle: "Тақырып 3–80 таңба болуы керек.",
+      errRequester: "Өтініш берушінің аты 2–40 таңба болуы керек.",
+      errPriority: "Басымдылықты таңдаңыз.",
+      by: "Өтініш беруші", registered: "тіркелген", locale: "kk-KZ"
+    },
+    ru: {
+      appTitle: "IT-заявки",
+      open: "Открыта", done: "Выполнена", all: "Все",
+      lblTitle: "Тема заявки",
+      lblRequester: "Заявитель",
+      lblPriority: "Приоритет",
+      low: "Низкий", mid: "Средний", high: "Высокий",
+      add: "Зарегистрировать заявку",
+      markDone: "Отметить выполненной",
+      reopen: "Открыть снова",
+      empty: "Заявок нет. Зарегистрируйте первую с помощью формы выше.",
+      errTitle: "Тема должна содержать от 3 до 80 символов.",
+      errRequester: "Имя заявителя должно содержать от 2 до 40 символов.",
+      errPriority: "Выберите приоритет.",
+      by: "Заявитель", registered: "зарегистрирована", locale: "ru-RU"
+    }
+  };
+
+  var PRIORITIES = ["low", "mid", "high"];
+  var state = { tickets: [], lang: "kk", filter: "all" };
+
+  function $(id) { return document.getElementById(id); }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY_TICKETS);
+      var data = raw ? JSON.parse(raw) : [];
+      state.tickets = Array.isArray(data) ? data.filter(isValidTicket) : [];
+    } catch (e) { state.tickets = []; }
+    try {
+      var l = localStorage.getItem(KEY_LANG);
+      if (l === "kk" || l === "ru") state.lang = l;
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  function isValidTicket(t) {
+    return t && typeof t.id === "string" && typeof t.title === "string" &&
+      typeof t.requester === "string" && PRIORITIES.indexOf(t.priority) !== -1 &&
+      typeof t.createdAt === "string" && (t.status === "open" || t.status === "done");
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY_TICKETS, JSON.stringify(state.tickets)); } catch (e) { /* ignore */ }
+  }
+
+  function t(key) { return I18N[state.lang][key]; }
+
+  function applyLang() {
+    document.documentElement.lang = state.lang;
+    document.title = t("appTitle");
+    $("appTitle").textContent = t("appTitle");
+    $("lblOpen").textContent = t("open");
+    $("lblDone").textContent = t("done");
+    $("lblTitle").textContent = t("lblTitle");
+    $("lblRequester").textContent = t("lblRequester");
+    $("lblPriority").textContent = t("lblPriority");
+    $("btnAdd").textContent = t("add");
+    var opts = $("fPriority").options;
+    for (var i = 0; i < opts.length; i++) opts[i].textContent = t(opts[i].value);
+    var fb = document.querySelectorAll("#filters button");
+    for (var j = 0; j < fb.length; j++) {
+      fb[j].textContent = t(fb[j].getAttribute("data-filter"));
+      fb[j].setAttribute("aria-pressed", String(fb[j].getAttribute("data-filter") === state.filter));
+    }
+    $("langKk").setAttribute("aria-pressed", String(state.lang === "kk"));
+    $("langRu").setAttribute("aria-pressed", String(state.lang === "ru"));
+    $("formError").textContent = "";
+    render();
+  }
+
+  function formatDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleDateString(t("locale"), { year: "numeric", month: "2-digit", day: "2-digit" });
+  }
+
+  function render() {
+    var open = 0, done = 0;
+    state.tickets.forEach(function (x) { if (x.status === "open") open++; else done++; });
+    $("cntOpen").textContent = String(open);
+    $("cntDone").textContent = String(done);
+
+    var list = $("list");
+    list.textContent = "";
+
+    var shown = state.tickets.filter(function (x) {
+      return state.filter === "all" || x.status === state.filter;
+    }).sort(function (a, b) {
+      if (a.status !== b.status) return a.status === "open" ? -1 : 1;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+
+    if (shown.length === 0) {
+      var li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = t("empty");
+      list.appendChild(li);
+      return;
+    }
+
+    shown.forEach(function (x) {
+      var li = document.createElement("li");
+      li.className = "ticket p-" + x.priority + (x.status === "done" ? " is-done" : "");
+
+      var info = document.createElement("div");
+      var title = document.createElement("div");
+      title.className = "t-title";
+      title.textContent = x.title;
+      var meta = document.createElement("div");
+      meta.className = "t-meta";
+      meta.textContent = t("by") + ": " + x.requester + " · " + t(x.priority) +
+        " · " + t("registered") + " " + formatDate(x.createdAt) + " · " + t(x.status);
+      info.appendChild(title);
+      info.appendChild(meta);
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toggle";
+      btn.textContent = x.status === "open" ? t("markDone") : t("reopen");
+      btn.addEventListener("click", function () { toggleStatus(x.id); });
+
+      li.appendChild(info);
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+
+  function toggleStatus(id) {
+    state.tickets.forEach(function (x) {
+      if (x.id === id) x.status = x.status === "open" ? "done" : "open";
+    });
+    save();
+    render();
+  }
+
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function addTicket(e) {
+    e.preventDefault();
+    var title = $("fTitle").value.trim().replace(/\s+/g, " ");
+    var requester = $("fRequester").value.trim().replace(/\s+/g, " ");
+    var priority = $("fPriority").value;
+    var err = $("formError");
+
+    if (title.length < 3 || title.length > 80) { err.textContent = t("errTitle"); $("fTitle").focus(); return; }
+    if (requester.length < 2 || requester.length > 40) { err.textContent = t("errRequester"); $("fRequester").focus(); return; }
+    if (PRIORITIES.indexOf(priority) === -1) { err.textContent = t("errPriority"); return; }
+
+    state.tickets.push({
+      id: newId(),
+      title: title,
+      requester: requester,
+      priority: priority,
+      createdAt: new Date().toISOString(),
+      status: "open"
+    });
+    save();
+    err.textContent = "";
+    $("ticketForm").reset();
+    $("fTitle").focus();
+    render();
+  }
+
+  function init() {
+    load();
+    $("ticketForm").addEventListener("submit", addTicket);
+    $("langKk").addEventListener("click", function () { setLang("kk"); });
+    $("langRu").addEventListener("click", function () { setLang("ru"); });
+    $("filters").addEventListener("click", function (e) {
+      var f = e.target.getAttribute && e.target.getAttribute("data-filter");
+      if (f) { state.filter = f; applyLang(); }
+    });
+    applyLang();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function (err) {
+          console.error("Service worker тіркелмеді:", err);
+        });
+      });
+    }
+  }
+
+  function setLang(l) {
+    state.lang = l;
+    try { localStorage.setItem(KEY_LANG, l); } catch (e) { /* ignore */ }
+    applyLang();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
